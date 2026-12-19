@@ -7,12 +7,14 @@ sidebar:
 
 | Permission | Default | Description |
 |---|---|---|
-| `rexminions.use` | true | Place a minion and open your own |
+| `rexminions.use` | true | Place minions, open your own, `/minions` and `/minions collect` |
+| `rexminions.upgrade` | true | Level up minions from the menu |
 | `rexminions.give` | op | Give minion items |
 | `rexminions.reload` | op | Reload the configuration |
-| `rexminions.admin` | op | Open, pick up, and list any minion |
+| `rexminions.admin` | op | Open, pick up and list any minion, `stats`, `removeall` |
 | `rexminions.limit.<n>` | | Highest granted `n` is how many minions that player may place |
+| `rexminions.type.<type>` | | Needed to place that type when `settings.type-permissions` is true |
+| `rexminions.skin.<id>` | | Whatever you set as `permission` on a skin |
+| `rexminions.skin.*` | op | Every skin that has a permission |
 
-`rexminions.limit.0` means `settings.default-limit`. A player with no limit node also uses `settings.default-limit`.
-
-See [Levels and limits](/rexminions/guides/levels-and-limits/) for the examples.
+Upgrades can each have their own `permission` in `config.yml`.

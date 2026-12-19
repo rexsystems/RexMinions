@@ -25,4 +25,4 @@ If WorldGuard is installed, the hook class is loaded only after that check. A mi
 
 ## The seller did not call my economy plugin
 
-The seller uses `prices.yml` only. It adds the price to the minion balance. Collect that balance from the GUI. One whole number becomes one `settings.currency` item, which is an emerald unless you change it.
+The seller uses `economy.price-sources` (`prices.yml`, then RexShop's sell prices). It adds the price to the minion balance. Collect that balance from the menu or with `/minions collect`. With Vault it is paid as money; in item mode one whole number becomes one `economy.currency` item.

@@ -4,19 +4,22 @@ main: me.rexsystems.rexMinions.RexMinions
 api-version: '1.21'
 folia-supported: true
 authors: [RexSystems]
-description: Placeable minions that work in loaded chunks
+description: Placeable minions with levels, upgrades, fuel, skins and auto sell
 website: https://rexsystems.me
-softdepend: [PlaceholderAPI, WorldGuard]
+softdepend: [PlaceholderAPI, WorldGuard, Vault, SuperiorSkyblock2, BentoBox, RexShop]
 
 commands:
   rexminions:
     description: RexMinions command
-    aliases: [rminion, minions]
-    usage: /rexminions <give|list|reload|help>
+    aliases: [rminion, minions, minion]
+    usage: /rexminions [help|collect|list|give|stats|removeall|reload]
 
 permissions:
   rexminions.use:
-    description: Place and open minions
+    description: Place and open minions, use /minions and /minions collect
+    default: true
+  rexminions.upgrade:
+    description: Level up minions from the GUI
     default: true
   rexminions.give:
     description: Give minion items
@@ -25,5 +28,12 @@ permissions:
     description: Reload RexMinions
     default: op
   rexminions.admin:
-    description: Manage any minion
+    description: Manage any minion, list anyone's minions, stats and removeall
+    default: op
+    children:
+      rexminions.use: true
+      rexminions.give: true
+      rexminions.reload: true
+  rexminions.skin.*:
+    description: Use every skin that needs a permission
     default: op

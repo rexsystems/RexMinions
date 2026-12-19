@@ -3,6 +3,7 @@ package me.rexsystems.rexMinions.util;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -46,6 +47,11 @@ public final class TextParser {
         } catch (Exception ignored) {
             return LEGACY.deserialize(input.replace('§', '&'));
         }
+    }
+
+    /** Text without any color or tags, for joining names into one line. */
+    public static String parsePlain(String input) {
+        return PlainTextComponentSerializer.plainText().serialize(parse(input));
     }
 
     public static String escapeValue(String value) {

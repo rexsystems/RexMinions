@@ -2,112 +2,60 @@ package me.rexsystems.rexMinions.config;
 
 import me.rexsystems.rexMinions.logic.LevelTable;
 import org.bukkit.Material;
+import org.bukkit.entity.EntityType;
 
 import java.util.List;
 import java.util.Set;
 
-public final class MinionType {
+public record MinionType(
+        String id,
+        String kind,
+        boolean enabled,
+        String name,
+        String itemName,
+        Material material,
+        String itemTexture,
+        GearSpec helmet,
+        GearSpec chestplate,
+        GearSpec leggings,
+        GearSpec boots,
+        GearSpec hand,
+        List<String> lore,
+        LevelTable levels,
+        Set<Material> generators,
+        boolean leaveBottom,
+        boolean replantSapling,
+        String targets,
+        Set<EntityType> targetList,
+        boolean skipNamed,
+        boolean skipBabies,
+        boolean keepXp,
+        Set<Material> whitelist,
+        List<Catch> loot
+) {
 
-    private final String id;
-    private final boolean enabled;
-    private final String name;
-    private final String itemName;
-    private final Material material;
-    private final Material helmet;
-    private final Material chestplate;
-    private final Material leggings;
-    private final Material boots;
-    private final List<String> lore;
-    private final LevelTable levels;
-    private final Set<Material> generators;
-    private final boolean leaveBottom;
-    private final boolean replantSapling;
-
-    public MinionType(
-            String id,
-            boolean enabled,
-            String name,
-            String itemName,
-            Material material,
-            Material helmet,
-            Material chestplate,
-            Material leggings,
-            Material boots,
-            List<String> lore,
-            LevelTable levels,
-            Set<Material> generators,
-            boolean leaveBottom,
-            boolean replantSapling
-    ) {
-        this.id = id;
-        this.enabled = enabled;
-        this.name = name;
-        this.itemName = itemName;
-        this.material = material;
-        this.helmet = helmet;
-        this.chestplate = chestplate;
-        this.leggings = leggings;
-        this.boots = boots;
-        this.lore = List.copyOf(lore);
-        this.levels = levels;
-        this.generators = Set.copyOf(generators);
-        this.leaveBottom = leaveBottom;
-        this.replantSapling = replantSapling;
+    /** One line of the fisher loot table. */
+    public record Catch(Material item, int amount, double weight, boolean treasure) {
     }
 
-    public String id() {
-        return id;
+    public MinionType {
+        lore = List.copyOf(lore);
+        generators = Set.copyOf(generators);
+        targetList = Set.copyOf(targetList);
+        whitelist = Set.copyOf(whitelist);
+        loot = List.copyOf(loot);
     }
 
-    public boolean enabled() {
-        return enabled;
+    /** Which built-in behaviour drives this type. A file named farmer2.yml can say kind: farmer. */
+    public String behaviour() {
+        return kind == null || kind.isBlank() ? id : kind;
     }
 
-    public String name() {
-        return name;
-    }
-
-    public String itemName() {
-        return itemName;
-    }
-
-    public Material material() {
-        return material;
-    }
-
-    public Material helmet() {
-        return helmet;
-    }
-
-    public Material chestplate() {
-        return chestplate;
-    }
-
-    public Material leggings() {
-        return leggings;
-    }
-
-    public Material boots() {
-        return boots;
-    }
-
-    public List<String> lore() {
-        return lore;
-    }
-
-    public LevelTable levels() {
-        return levels;
-    }
-
-    public Set<Material> generators() {
-        return generators;
-    }
-
-    public boolean leaveBottom() {
-        return leaveBottom;
-    }
-
-    public boolean replantSapling() {
-        return replantSapling;
+    /** Miner, lumber and farmer use a tool when settings.require-tool is true. */
+    public boolean usesTool() {
+        return switch (behaviour()) {
+            case "miner", "lumber", "farmer" -> true;
+            default -> false;
+        };
     }
 }

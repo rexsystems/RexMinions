@@ -1,58 +1,82 @@
 ---
 title: Minion types
-description: The seven type files under plugins/RexMinions/types.
+description: The type files under plugins/RexMinions/types.
 sidebar:
   order: 2
 ---
 
-Each type has its own file. The id is the file name without `.yml`.
+Each type has its own file. The id is the file name without `.yml`. Add a file to make a new type; `kind:` says which job it does (it defaults to the file name).
 
-| Id | Job |
+| Kind | Job |
 |---|---|
-| `slayer` | Kills hostile mobs in range. Tamed mobs are skipped. Looting on the tool adds bonus drops when `settings.looting` is true |
-| `miner` | Breaks blocks whose material is listed under `generators` |
-| `collector` | Picks up nearby item entities into the linked container, then into its own storage |
-| `fisher` | Catches a fish when it sees water in range |
-| `farmer` | Harvests mature crops. When `settings.replant` is true, the plant stays and the age resets |
-| `seller` | Sells items from the linked container, or from its own storage, using `prices.yml` |
-| `lumber` | Breaks logs that connect to leaves. A log pile with no leaves is left alone |
+| `slayer` | Kills mobs in range. Drops go into storage or the linked chest |
+| `miner` | Breaks blocks listed under `generators` |
+| `collector` | Picks up item entities in range |
+| `fisher` | Catches from its loot table when water is in range |
+| `farmer` | Harvests mature crops, melons, pumpkins, and the top of sugar cane, cactus and bamboo |
+| `seller` | Sells the linked chest or its own storage into its balance |
+| `lumber` | Breaks logs that touch leaves, and can replant |
 
 ## Shared keys
 
 ```yaml
 enabled: true
 name: Miner
-item-name: "<gray>Miner Minion"
+item-name: "<gray>Miner Minion <dark_gray>[{level}]"
 material: IRON_PICKAXE
 helmet: IRON_HELMET
-chestplate: LEATHER_CHESTPLATE
+chestplate: "LEATHER_CHESTPLATE:#6E6E6E"
 leggings: ""
 boots: ""
+hand: IRON_PICKAXE
 lore:
-  - "<gray>Level {level}"
-# range is in blocks. Hard cap is 32.
+  - "<gray>Level: <white>{level}"
+  - "{upgrades}"
 levels:
-  1:
-    speed-ticks: 60
-    range: 3
+  1: {speed-ticks: 60, range: 2, storage: 9, cost: 0}
+  2: {speed-ticks: 54, range: 2, storage: 9, cost: 2500}
 ```
 
-`name` is the plain word used in chat. `item-name` and `lore` are what the item shows. `{level}`, `{range}`, `{speed}`, and `{type}` are filled in when the item is created.
+Lore tokens: `{level}`, `{max-level}`, `{range}`, `{speed}` (ticks), `{seconds}`, `{slots}`, `{actions}`, `{multiplier}`, `{type}`. A line with `{upgrades}` shows the bought upgrades and is hidden when there are none.
 
-`material` is the item you place. `helmet`, `chestplate`, `leggings`, and `boots` go on the armor stand. Leave a piece blank to skip it. A marker entity does not wear armor.
+`helmet`, `chestplate`, `leggings`, `boots` and `hand` dress the armor stand. Leather takes a color (`LEATHER_BOOTS:#3B2612`), a helmet can be `texture:<base64>`. The tool from the menu replaces `hand`.
 
-`levels` maps a level number to `speed-ticks` and `range`. Range is in blocks. The hard cap is 32, including a value written higher than that. A level that is not listed uses the closest lower level, then the lowest level in the file.
+## levels
 
-## Miner
+| Key | Meaning |
+|---|---|
+| `speed-ticks` | Ticks between work. 20 ticks = 1 second |
+| `range` | Radius in blocks. Max 32 |
+| `storage` | Storage slots at this level. 0 = `settings.storage-size` |
+| `cost` | Price to upgrade to this level in the menu. `0` = free, `-1` = can't be bought (give it with a command) |
+| `multiplier` | Seller only: sell price multiplier |
 
-`generators` is the material list the miner is allowed to break. Cobblestone, stone, and the other defaults are generator blocks, not every ore in the world.
+## Slayer
+
+```yaml
+targets: hostile     # hostile, passive, all or list
+target-list: []      # entity types for targets: list, e.g. [COW, BLAZE]
+skip-named: true
+skip-babies: true
+keep-xp: true        # false removes the XP orbs
+```
+
+Tamed mobs, players, armor stands and other minions are never hit.
+
+## Fisher
+
+```yaml
+loot:
+  - {item: COD, weight: 60}
+  - {item: NAME_TAG, weight: 1, treasure: true}
+```
+
+Luck of the Sea on the tool multiplies the weight of treasure entries.
+
+## Collector
+
+`whitelist: [DIAMOND, IRON_INGOT]` picks up only those items. Empty picks up everything.
 
 ## Lumber
 
-`leave-bottom: true` keeps the lowest log in the tree. `replant: true` places a sapling when that bottom log is actually broken. With `leave-bottom` on, the stump stays and no sapling is added.
-
-The lumber minion only breaks logs that are part of a tree. It treats a connected group as a tree when a leaf block touches one of those logs.
-
-## Farmer
-
-Replant is `settings.replant` in `config.yml`, not a key in `farmer.yml`. Melons and pumpkins are broken as fruit. The stem stays.
+`leave-bottom: true` keeps the lowest log. `replant: true` places a sapling when the bottom log is broken.

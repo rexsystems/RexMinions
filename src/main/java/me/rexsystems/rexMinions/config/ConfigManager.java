@@ -91,11 +91,65 @@ public final class ConfigManager {
     }
 
     public Material currency() {
-        Material material = Material.matchMaterial(config.getString("settings.currency", "EMERALD"));
+        String raw = config.getString("economy.currency", config.getString("settings.currency", "EMERALD"));
+        Material material = Material.matchMaterial(raw == null ? "EMERALD" : raw);
         if (material == null || material.isAir()) {
             return Material.EMERALD;
         }
         return material;
+    }
+
+    public String economyMode() {
+        String mode = config.getString("economy.mode", "auto");
+        return mode == null ? "auto" : mode.toLowerCase(Locale.ROOT);
+    }
+
+    public int chunkLimit() {
+        return Math.max(0, config.getInt("settings.chunk-limit", 0));
+    }
+
+    public boolean typePermissions() {
+        return config.getBoolean("settings.type-permissions", false);
+    }
+
+    public boolean worldDisabled(String world) {
+        if (world == null) {
+            return false;
+        }
+        for (String entry : config.getStringList("settings.disabled-worlds")) {
+            if (entry.equalsIgnoreCase(world)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean dropOverflow() {
+        return config.getBoolean("settings.drop-overflow", true);
+    }
+
+    public boolean requireTool() {
+        return config.getBoolean("settings.require-tool", false);
+    }
+
+    public int requirePlayerWithin() {
+        return Math.max(0, Math.min(256, config.getInt("settings.require-player-within", 0)));
+    }
+
+    public int saveIntervalSeconds() {
+        return Math.max(5, Math.min(3600, config.getInt("settings.save-interval-seconds", 30)));
+    }
+
+    public boolean animation() {
+        return config.getBoolean("settings.animation", true);
+    }
+
+    public String nametagFormat() {
+        return config.getString("nametag.format", "<gold>{name} <gray>Lv {level}{status}");
+    }
+
+    public String statusText(String key) {
+        return config.getString("nametag.status." + key, "");
     }
 
     public String guiTitle() {

@@ -15,6 +15,6 @@ prices:
 
 A missing material is not sold. A price of 0 or below is ignored.
 
-The seller does not call Vault or any other plugin. It removes a priced stack from the linked container, or from the minion's own storage when no container is linked, and adds `price * amount` to that minion's balance.
+The seller removes a priced stack from the linked container, or from the minion's own storage when no container is linked, and adds `price * amount * level multiplier` to that minion's balance. The auto sell upgrade uses the same prices.
 
-The owner clicks the balance button in the GUI. Each whole number becomes one `settings.currency` item. The fraction stays on the minion. One click pays at most 64 items.
+The owner clicks the balance button in the menu or runs `/minions collect`. With Vault the money is deposited; in item mode each whole number becomes one `economy.currency` item and the fraction stays on the minion. See [Economy](/rexminions/configuration/economy/), which also explains how RexShop prices are used.

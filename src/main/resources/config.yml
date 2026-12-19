@@ -2,24 +2,35 @@
 # Messages accept MiniMessage, legacy & codes, &#RRGGBB, and #RRGGBB.
 # Player names are inserted as literal text. Color belongs in the template.
 
-config-version: 1
+config-version: 2
 
 settings:
   enabled: true
   # Used when the player has no rexminions.limit.<n> node, and when the highest node is 0.
   default-limit: 5
+  # Most minions one chunk may hold, for all players together. 0 = no limit.
+  chunk-limit: 8
+  # When true, placing a type also needs rexminions.type.<type>.
+  type-permissions: false
+  # Worlds where minions can't be placed. A placed minion in such a world keeps sleeping.
+  disabled-worlds: []
   # How many kills, breaks, pickups, catches, harvests, sales, or log breaks one minion may do on its own tick.
   actions-per-tick: 4
   # Block positions one minion may inspect on its tick. The scan continues on the next tick.
   blocks-per-tick: 512
   # Chests, trapped chests, and barrels farther than this are ignored. Values above 32 are clamped.
   link-distance: 8
-  # Slots in a minion's own storage. Clamped to 1-54.
+  # Slots in a minion's own storage when its level has no storage value. Clamped to 9-54.
   storage-size: 27
+  # When the storage and the linked chest are full the minion stops and shows "Storage full".
+  # Anything gathered in the same tick that still doesn't fit is dropped when this is true, and lost when false.
+  drop-overflow: true
   # Farmer resets a mature crop instead of breaking it.
   replant: true
   # Damage the tool in the GUI once per tick that did work. Unbreaking can skip a hit.
   use-durability: true
+  # Miner, lumber and farmer need a tool in the GUI before they work. Slayer and fisher never do.
+  require-tool: false
   # When false, Fortune on the tool is ignored.
   fortune: true
   # When false, Looting on the tool is ignored.
@@ -28,51 +39,201 @@ settings:
   efficiency-ticks: 4
   # Period never goes below this.
   minimum-ticks: 10
-  # armor_stand or marker. A marker has no helmet slot.
+  # A minion only works while a player is this close (blocks). 0 = works whenever its chunk is loaded.
+  # Many big servers use 64 to save CPU on chunk loaders.
+  require-player-within: 0
+  # Unsaved changes are written to minions.db on a background thread this often. Shutdown always saves.
+  save-interval-seconds: 30
+  # armor_stand or marker. A marker has no helmet slot and no animation.
   entity: armor_stand
-  small-armor-stand: false
+  small-armor-stand: true
   show-name: true
-  # Seller balance is paid out as this item. 1 balance = 1 item.
+  # Swing the arm and turn to face the block or mob the minion works on.
+  animation: true
+
+# Seller money and the balance button in the GUI.
+economy:
+  # vault  - pay the owner with Vault money (needs Vault and an economy plugin)
+  # item   - pay with the currency item below. 1 balance = 1 item
+  # auto   - vault when Vault has an economy, item otherwise
+  mode: auto
   currency: EMERALD
+  # Where sell prices come from. The first source with a price wins.
+  #   file    - prices.yml
+  #   rexshop - sell prices from plugins/RexShop/shop.yml (fixed prices, dynamic pricing is ignored)
+  price-sources: [file, rexshop]
+  # Multiplies every sell price, for example 0.8 so minions sell a bit below /sell.
+  sell-multiplier: 1.0
+
+# Fuel goes in the fuel slot of the minion GUI. The minion burns one item at a time.
+fuel:
+  enabled: true
+  # When true, a minion with no fuel does nothing.
+  required: false
+  items:
+    COAL: {seconds: 300, speed: 1.1}
+    CHARCOAL: {seconds: 300, speed: 1.1}
+    COAL_BLOCK: {seconds: 3000, speed: 1.1}
+    BLAZE_ROD: {seconds: 600, speed: 1.25}
+    MAGMA_CREAM: {seconds: 900, speed: 1.35}
+    NETHER_STAR: {seconds: 86400, speed: 2.0}
+
+# Upgrades are bought once per minion in its GUI and stay on the minion item when picked up.
+# cost uses the economy above. permission is optional.
+upgrades:
+  auto-smelt:
+    enabled: true
+    cost: 5000
+    permission: ""
+    icon: FURNACE
+    name: "<gold>Auto Smelt"
+    lore:
+      - "<gray>Raw ores, logs, sand and more"
+      - "<gray>are smelted as they are gathered."
+  compactor:
+    enabled: true
+    cost: 7500
+    permission: ""
+    icon: CRAFTING_TABLE
+    name: "<gold>Compactor"
+    lore:
+      - "<gray>Turns 9 ingots, gems or crops"
+      - "<gray>into their block in storage."
+  auto-sell:
+    enabled: true
+    cost: 10000
+    permission: ""
+    icon: GOLD_INGOT
+    name: "<gold>Auto Sell"
+    lore:
+      - "<gray>Sells storage when it fills up."
+      - "<gray>Money goes to the minion balance."
+  super-storage:
+    enabled: true
+    cost: 15000
+    permission: ""
+    # Extra slots on top of the level's storage. Storage never goes above 54.
+    extra-slots: 18
+    icon: ENDER_CHEST
+    name: "<gold>Super Storage"
+    lore:
+      - "<gray>+{slots} storage slots."
+
+# Text above the minion. {name} {level} {status} {owner}
+nametag:
+  format: "<gold>{name} <gray>Lv {level}{status}"
+  # Shown in place of {status}. Leave a line empty to show nothing.
+  status:
+    working: ""
+    idle: ""
+    paused: " <yellow>⏸"
+    storage-full: " <red>Storage full"
+    no-fuel: " <red>No fuel"
+    needs-tool: " <red>Needs a tool"
+    no-player-nearby: " <dark_gray>Sleeping"
 
 gui:
-  title: "<gold>{type} <gray>level {level}"
-  rows: 3
+  title: "<dark_gray>{type} <gray>level {level}"
+  rows: 5
   filler: GRAY_STAINED_GLASS_PANE
   slots:
     info: 4
-    tool: 11
-    link: 13
-    storage: 15
-    balance: 22
-    pickup: 26
-  storage-title: "<gold>{type} storage"
-  info-name: "<gold>{type}"
+    tool: 10
+    fuel: 12
+    level: 14
+    skin: 16
+    link: 19
+    storage: 21
+    balance: 23
+    stats: 25
+    auto-smelt: 28
+    compactor: 30
+    auto-sell: 32
+    super-storage: 34
+    pickup: 40
+  storage-title: "<dark_gray>{type} storage"
+  info-name: "<gold>{type} <gray>level {level}"
+  info-lore:
+    - "<gray>Range: <white>{range}"
+    - "<gray>Works every <white>{seconds}s"
+    - "<gray>Storage: <white>{used}/{slots}"
+    - "<gray>Status: <white>{status}"
   tool-name: "<yellow>Tool"
   tool-lore:
     - "<gray>Place a tool here."
     - "<gray>Efficiency shortens the wait."
+  fuel-name: "<yellow>Fuel"
+  fuel-lore:
+    - "<gray>Place fuel here to work faster."
+    - "<gray>Burning: <white>{fuel-left} <gray>at <white>x{fuel-speed}"
+  level-name: "<green>Upgrade to level {next}"
+  level-lore:
+    - "<gray>Range: <white>{range} <dark_gray>→ <white>{next-range}"
+    - "<gray>Every <white>{seconds}s <dark_gray>→ <white>{next-seconds}s"
+    - "<gray>Storage: <white>{slots} <dark_gray>→ <white>{next-slots}"
+    - ""
+    - "<gray>Cost: <gold>{cost}"
+    - "<yellow>Click to upgrade"
+  level-max-name: "<green>Max level"
+  level-max-lore:
+    - "<gray>This minion can't go higher."
+  skin-name: "<light_purple>Skins"
+  skin-lore:
+    - "<gray>Current: <white>{skin}"
+    - "<yellow>Click to change"
   link-name: "<aqua>Link container"
   link-lore:
     - "<gray>Nearest chest, trapped chest, or barrel"
     - "<gray>within {distance} blocks."
+    - "<gray>Linked: <white>{linked}"
+    - "<yellow>Right click to unlink"
   storage-name: "<green>Storage"
   storage-lore:
-    - "<gray>Items kept on this minion."
+    - "<gray>{used}/{slots} slots used."
   balance-name: "<gold>Balance: {balance}"
   balance-lore:
-    - "<gray>Click to take {currency}."
+    - "<gray>Click to collect."
+  stats-name: "<aqua>Statistics"
+  stats-lore:
+    - "<gray>Actions: <white>{actions}"
+    - "<gray>Items gathered: <white>{items}"
+    - "<gray>Earned: <white>{earned}"
+    - "<gray>Placed: <white>{age} ago"
+  upgrade-owned: "<green>Owned"
+  upgrade-cost: "<gray>Cost: <gold>{cost} <yellow>(click to buy)"
+  upgrade-locked: "<red>You don't have access to this upgrade."
   pickup-name: "<red>Pick up"
   pickup-lore:
     - "<gray>Remove the minion and return the item."
+    - "<gray>Level, upgrades and skin stay on the item."
+  skins-title: "<dark_gray>Pick a skin"
+  skin-entry-lore:
+    - "<gray>Cost: <gold>{cost}"
+    - "{state}"
+  skin-state-current: "<green>Selected"
+  skin-state-owned: "<yellow>Click to select"
+  skin-state-locked: "<red>Locked"
+  list-title: "<dark_gray>Your minions <gray>({count}/{limit})"
+  list-entry-name: "<gold>{type} <gray>level {level}"
+  list-entry-lore:
+    - "<gray>{world} {x} {y} {z}"
+    - "<gray>Status: <white>{status}"
+    - "<gray>Storage: <white>{used}/{slots}"
+    - "<gray>Balance: <gold>{balance}"
+  list-collect-name: "<gold>Collect all balances"
+  list-collect-lore:
+    - "<gray>Total: <gold>{total}"
+  list-previous: "<yellow>Previous page"
+  list-next: "<yellow>Next page"
 
 sounds:
   # Bukkit sound names. Blank plays nothing.
-  # {player} and {type} are replaced before the name is resolved.
   place: BLOCK_NOTE_BLOCK_PLING
   pickup: ENTITY_ITEM_PICKUP
   error: ENTITY_VILLAGER_NO
   link: BLOCK_CHEST_CLOSE
+  upgrade: ENTITY_PLAYER_LEVELUP
+  collect: ENTITY_EXPERIENCE_ORB_PICKUP
   volume: 1.0
   pitch: 1.0
 
@@ -87,24 +248,40 @@ messages:
   gave: "<prefix><gray>Gave <white>{amount}</white> <white>{type}</white> level <white>{level}</white> to <white>{player}</white>."
   reloaded: "<prefix><gray>Reloaded configuration. Placed minions were left where they are."
   disabled: "<prefix><red>Minions are disabled."
+  disabled-world: "<prefix><red>Minions can't be placed in this world."
   placed: "<prefix><gray>Placed a <white>{type}</white> level <white>{level}</white>."
   picked-up: "<prefix><gray>Picked up the <white>{type}</white>."
   dropped: "<prefix><gray>Your inventory was full, so the minion item was dropped."
   limit: "<prefix><red>You already have <white>{count}</white> of <white>{limit}</white> minions."
+  chunk-limit: "<prefix><red>This chunk already holds <white>{limit}</white> minions."
+  type-permission: "<prefix><red>You can't place <white>{type}</white> minions."
   cannot-place: "<prefix><red>There is no free block there."
   not-owner: "<prefix><red>That minion belongs to someone else."
-  worldguard: "<prefix><red>You cannot use a minion in that region."
+  in-use: "<prefix><red>Someone else has that minion open right now."
+  worldguard: "<prefix><red>You cannot use a minion here."
   linked: "<prefix><gray>Linked a container at <white>{x} {y} {z}</white>."
+  unlinked: "<prefix><gray>The minion no longer uses a container."
   link-missing: "<prefix><gray>No chest, trapped chest, or barrel within <white>{distance}</white> blocks."
   storage-title-missing: "<prefix><red>That minion is not loaded."
   balance-empty: "<prefix><gray>There is nothing to collect."
   balance-paid: "<prefix><gray>Collected <white>{amount}</white>."
+  not-enough-money: "<prefix><red>You need <white>{cost}</white> for that."
+  upgraded: "<prefix><gray>Your <white>{type}</white> is now level <white>{level}</white>."
+  max-level: "<prefix><gray>That minion is already at its highest level."
+  upgrade-bought: "<prefix><gray>Bought <white>{upgrade}</white>."
+  skin-set: "<prefix><gray>Skin changed to <white>{skin}</white>."
+  not-fuel: "<prefix><red>That item is not fuel. It was given back."
   list-header: "<prefix><gray>Minions: <white>{count}</white> / <white>{limit}</white>"
   list-line: "<gray>{type} level {level} in {world} at {x} {y} {z}"
   list-line-admin: "<gray>{owner} {type} level {level} in {world} at {x} {y} {z}"
   list-empty: "<prefix><gray>You have no minions."
+  stats: "<prefix><gray>Minions: <white>{total}</white>, ticking now: <white>{ticking}</white>, owners: <white>{owners}</white>, unsaved: <white>{pending}</white>."
+  removed-all: "<prefix><gray>Removed <white>{count}</white> minion(s) of <white>{player}</white>."
   help:
-    - "<prefix><gray>/rexminions help"
+    - "<prefix><gray>/rexminions <dark_gray>- open your minions"
+    - "<prefix><gray>/rexminions collect <dark_gray>- collect every balance"
+    - "<prefix><gray>/rexminions list [player]"
     - "<prefix><gray>/rexminions give <player> <type> [level] [amount]"
-    - "<prefix><gray>/rexminions list"
+    - "<prefix><gray>/rexminions stats"
+    - "<prefix><gray>/rexminions removeall <player>"
     - "<prefix><gray>/rexminions reload"

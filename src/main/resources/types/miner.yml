@@ -1,34 +1,66 @@
-# Miner breaks blocks whose material is listed under generators.
-# range is in blocks. Hard cap is 32.
+# Miner breaks blocks whose material is listed under generators (cobble gens, basalt gens, ore gens).
+# With the auto-smelt upgrade, raw ores and cobblestone come out smelted.
 
 enabled: true
 name: Miner
-item-name: "<gray>Miner Minion"
+item-name: "<gray>Miner Minion <dark_gray>[{level}]"
 material: IRON_PICKAXE
 helmet: IRON_HELMET
-chestplate: LEATHER_CHESTPLATE
-leggings: ""
-boots: ""
+chestplate: "LEATHER_CHESTPLATE:#6E6E6E"
+leggings: "LEATHER_LEGGINGS:#4D4D4D"
+boots: "LEATHER_BOOTS:#2E2E2E"
+hand: IRON_PICKAXE
 lore:
-  - "<gray>Level {level}"
-  - "<gray>Range {range}, every {speed} ticks"
   - "<gray>Breaks generator blocks in range."
+  - ""
+  - "<gray>Level: <white>{level}"
+  - "<gray>Range: <white>{range} blocks"
+  - "<gray>Works every <white>{seconds}s"
+  - "<gray>Storage: <white>{slots} slots"
+  - "{upgrades}"
 generators:
   - COBBLESTONE
   - STONE
   - DEEPSLATE
   - COBBLED_DEEPSLATE
   - BASALT
+  - BLACKSTONE
   - NETHERRACK
   - END_STONE
   - OBSIDIAN
+  - ANDESITE
+  - DIORITE
+  - GRANITE
+  - TUFF
+  - COAL_ORE
+  - IRON_ORE
+  - COPPER_ORE
+  - GOLD_ORE
+  - REDSTONE_ORE
+  - LAPIS_ORE
+  - DIAMOND_ORE
+  - EMERALD_ORE
+  - DEEPSLATE_COAL_ORE
+  - DEEPSLATE_IRON_ORE
+  - DEEPSLATE_COPPER_ORE
+  - DEEPSLATE_GOLD_ORE
+  - DEEPSLATE_REDSTONE_ORE
+  - DEEPSLATE_LAPIS_ORE
+  - DEEPSLATE_DIAMOND_ORE
+  - DEEPSLATE_EMERALD_ORE
+  - NETHER_QUARTZ_ORE
+  - NETHER_GOLD_ORE
+  - ANCIENT_DEBRIS
+# Each level: speed-ticks (20 ticks = 1 second), range in blocks (cap 32),
+# storage slots (9-54, 0 = settings.storage-size), cost to upgrade to it from the GUI (-1 = can't be bought).
 levels:
-  1:
-    speed-ticks: 60
-    range: 3
-  2:
-    speed-ticks: 45
-    range: 4
-  3:
-    speed-ticks: 30
-    range: 6
+  1: {speed-ticks: 60, range: 2, storage: 9, cost: 0}
+  2: {speed-ticks: 54, range: 2, storage: 9, cost: 2500}
+  3: {speed-ticks: 48, range: 3, storage: 18, cost: 5000}
+  4: {speed-ticks: 42, range: 3, storage: 18, cost: 10000}
+  5: {speed-ticks: 36, range: 4, storage: 27, cost: 20000}
+  6: {speed-ticks: 32, range: 4, storage: 27, cost: 35000}
+  7: {speed-ticks: 28, range: 5, storage: 36, cost: 50000}
+  8: {speed-ticks: 24, range: 5, storage: 36, cost: 75000}
+  9: {speed-ticks: 20, range: 6, storage: 45, cost: 100000}
+  10: {speed-ticks: 16, range: 6, storage: 54, cost: 150000}

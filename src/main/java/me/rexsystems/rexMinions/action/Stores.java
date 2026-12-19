@@ -1,6 +1,7 @@
 package me.rexsystems.rexMinions.action;
 
 import me.rexsystems.rexMinions.RexMinions;
+import me.rexsystems.rexMinions.config.UpgradeList;
 import me.rexsystems.rexMinions.minion.ActiveMinion;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -23,15 +24,28 @@ public final class Stores {
         return type == Material.CHEST || type == Material.TRAPPED_CHEST || type == Material.BARREL;
     }
 
+    /**
+     * Puts a gathered item away: auto smelt first when the minion has it, then the linked container,
+     * then the minion's storage. Returns what did not fit.
+     */
     public static ItemStack deposit(RexMinions plugin, ActiveMinion minion, ItemStack stack) {
         if (stack == null || stack.getType().isAir() || stack.getAmount() <= 0) {
             return null;
         }
-        ItemStack left = intoLink(minion, stack.clone());
-        if (left == null || left.getAmount() <= 0) {
-            return null;
+        ItemStack incoming = stack.clone();
+        if (minion.hasUpgrade(UpgradeList.AUTO_SMELT) && plugin.upgrades().active(UpgradeList.AUTO_SMELT)) {
+            incoming = plugin.processing().smelt(incoming);
         }
-        return intoStorage(plugin, minion, left);
+        int before = incoming.getAmount();
+        ItemStack left = intoLink(minion, incoming);
+        if (left != null && left.getAmount() > 0) {
+            left = intoStorage(plugin, minion, left);
+        }
+        int stored = before - (left == null ? 0 : left.getAmount());
+        if (stored > 0) {
+            minion.recordWork(0, stored, 0);
+        }
+        return left == null || left.getAmount() <= 0 ? null : left;
     }
 
     public static void keepOrDrop(RexMinions plugin, ActiveMinion minion, ItemStack stack, Location at) {
@@ -39,7 +53,9 @@ public final class Stores {
         if (left == null || left.getAmount() <= 0 || at == null || at.getWorld() == null) {
             return;
         }
-        at.getWorld().dropItemNaturally(at.clone().add(0.5, 0.5, 0.5), left);
+        if (plugin.config().dropOverflow()) {
+            at.getWorld().dropItemNaturally(at.clone().add(0.5, 0.5, 0.5), left);
+        }
     }
 
     public static Inventory linkedInventory(ActiveMinion minion) {
@@ -61,7 +77,7 @@ public final class Stores {
         if (!linkable(block.getType())) {
             return null;
         }
-        if (!(block.getState() instanceof Container container)) {
+        if (!(block.getState(false) instanceof Container container)) {
             return null;
         }
         return container.getInventory();
@@ -89,7 +105,7 @@ public final class Stores {
     }
 
     private static ItemStack intoStorage(RexMinions plugin, ActiveMinion minion, ItemStack incoming) {
-        int max = plugin.config().storageSize();
+        int max = plugin.minions().storageSize(minion);
         List<ItemStack> items = new ArrayList<>(minion.storage());
         int amount = incoming.getAmount();
         for (ItemStack existing : items) {
@@ -114,7 +130,9 @@ public final class Stores {
             items.add(created);
             amount -= move;
         }
-        minion.setStorage(items);
+        if (amount != incoming.getAmount()) {
+            minion.setStorage(items);
+        }
         if (amount <= 0) {
             return null;
         }
