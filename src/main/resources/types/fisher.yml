@@ -1,25 +1,45 @@
-# Fisher catches a fish when water is inside range.
-# range is in blocks. Hard cap is 32.
+# Fisher catches from the loot table when water is in range.
+# Luck of the Sea on the tool multiplies the weight of entries marked treasure.
 
 enabled: true
 name: Fisher
-item-name: "<blue>Fisher Minion"
+item-name: "<blue>Fisher Minion <dark_gray>[{level}]"
 material: FISHING_ROD
 helmet: COD
-chestplate: LEATHER_CHESTPLATE
-leggings: ""
-boots: ""
+chestplate: "LEATHER_CHESTPLATE:#2A5DB0"
+leggings: "LEATHER_LEGGINGS:#1C3E75"
+boots: "LEATHER_BOOTS:#1E1E1E"
+hand: FISHING_ROD
+loot:
+  - {item: COD, weight: 60}
+  - {item: SALMON, weight: 25}
+  - {item: TROPICAL_FISH, weight: 2}
+  - {item: PUFFERFISH, weight: 13}
+  - {item: INK_SAC, weight: 4}
+  - {item: STRING, weight: 3}
+  - {item: LILY_PAD, weight: 3}
+  - {item: NAME_TAG, weight: 1, treasure: true}
+  - {item: SADDLE, weight: 1, treasure: true}
+  - {item: NAUTILUS_SHELL, weight: 1, treasure: true}
+  - {item: PRISMARINE_SHARD, weight: 2, treasure: true}
 lore:
-  - "<gray>Level {level}"
-  - "<gray>Range {range}, every {speed} ticks"
   - "<gray>Catches fish from nearby water."
+  - ""
+  - "<gray>Level: <white>{level}"
+  - "<gray>Range: <white>{range} blocks"
+  - "<gray>Works every <white>{seconds}s"
+  - "<gray>Storage: <white>{slots} slots"
+  - "{upgrades}"
+# Each level: speed-ticks (20 ticks = 1 second), range in blocks (cap 32),
+# storage slots (9-54, 0 = settings.storage-size), cost to upgrade to it from the GUI (-1 = can't be bought).
 levels:
-  1:
-    speed-ticks: 100
-    range: 3
-  2:
-    speed-ticks: 80
-    range: 4
-  3:
-    speed-ticks: 60
-    range: 6
+  1: {speed-ticks: 100, range: 3, storage: 9, cost: 0}
+  2: {speed-ticks: 90, range: 3, storage: 9, cost: 2500}
+  3: {speed-ticks: 80, range: 3, storage: 18, cost: 5000}
+  4: {speed-ticks: 72, range: 4, storage: 18, cost: 10000}
+  5: {speed-ticks: 64, range: 4, storage: 27, cost: 20000}
+  6: {speed-ticks: 56, range: 4, storage: 27, cost: 35000}
+  7: {speed-ticks: 48, range: 5, storage: 36, cost: 50000}
+  8: {speed-ticks: 40, range: 5, storage: 36, cost: 75000}
+  9: {speed-ticks: 34, range: 5, storage: 45, cost: 100000}
+  10: {speed-ticks: 28, range: 6, storage: 54, cost: 150000}

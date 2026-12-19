@@ -1,25 +1,31 @@
-# Seller sells items from the linked container, or from its own storage, using prices.yml.
-# range is in blocks. Hard cap is 32. The seller does not use range to find items.
+# Seller sells items from the linked container, or from its own storage.
+# Prices come from economy.price-sources in config.yml. Money goes to the minion balance.
 
 enabled: true
 name: Seller
-item-name: "<gold>Seller Minion"
+item-name: "<gold>Seller Minion <dark_gray>[{level}]"
 material: EMERALD
-helmet: EMERALD
-chestplate: LEATHER_CHESTPLATE
-leggings: ""
-boots: ""
+helmet: EMERALD_BLOCK
+chestplate: "LEATHER_CHESTPLATE:#D4AF37"
+leggings: "LEATHER_LEGGINGS:#8C6D1F"
+boots: "LEATHER_BOOTS:#1E1E1E"
+hand: EMERALD
 lore:
-  - "<gray>Level {level}"
-  - "<gray>Sells every {speed} ticks"
-  - "<gray>Uses prices.yml."
+  - "<gray>Sells items from its chest."
+  - ""
+  - "<gray>Level: <white>{level}"
+  - "<gray>Sells <white>{actions}<gray> stacks every <white>{seconds}s"
+  - "<gray>Price: <white>x{multiplier}"
+  - "{upgrades}"
+# sell-multiplier per level is read from levels.<n>.multiplier (default 1.0).
 levels:
-  1:
-    speed-ticks: 100
-    range: 2
-  2:
-    speed-ticks: 70
-    range: 2
-  3:
-    speed-ticks: 40
-    range: 2
+  1: {speed-ticks: 100, range: 2, storage: 27, cost: 0, multiplier: 0.80}
+  2: {speed-ticks: 90, range: 2, storage: 27, cost: 2500, multiplier: 0.84}
+  3: {speed-ticks: 80, range: 2, storage: 27, cost: 5000, multiplier: 0.88}
+  4: {speed-ticks: 70, range: 2, storage: 27, cost: 10000, multiplier: 0.92}
+  5: {speed-ticks: 60, range: 2, storage: 36, cost: 20000, multiplier: 0.95}
+  6: {speed-ticks: 50, range: 2, storage: 36, cost: 35000, multiplier: 0.98}
+  7: {speed-ticks: 40, range: 2, storage: 45, cost: 50000, multiplier: 1.00}
+  8: {speed-ticks: 35, range: 2, storage: 45, cost: 75000, multiplier: 1.02}
+  9: {speed-ticks: 30, range: 2, storage: 54, cost: 100000, multiplier: 1.05}
+  10: {speed-ticks: 25, range: 2, storage: 54, cost: 150000, multiplier: 1.10}

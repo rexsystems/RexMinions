@@ -10,11 +10,14 @@ import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.Ageable;
+
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Ageable;
+import org.bukkit.entity.Animals;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.entity.Tameable;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -26,15 +29,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import me.rexsystems.rexMinions.logic.WeightedPick;
 
 public final class MinionActions {
-
-    private static final Material[] FISH = {
-            Material.COD, Material.COD, Material.COD, Material.COD, Material.COD, Material.COD,
-            Material.SALMON, Material.SALMON, Material.SALMON,
-            Material.TROPICAL_FISH,
-            Material.PUFFERFISH
-    };
 
     private final RexMinions plugin;
 
@@ -42,36 +39,65 @@ public final class MinionActions {
         this.plugin = plugin;
     }
 
-    public void run(ActiveMinion minion, MinionType type, ActionBudget budget) {
+    /** Where the minion worked last on this tick, so it can turn to face it. */
+    private Location focus;
+
+    public Location run(ActiveMinion minion, MinionType type, ActionBudget budget) {
+        focus = null;
         if (minion.paused() || budget.cap() <= 0) {
-            return;
+            return null;
         }
         Location origin = minion.location();
         if (origin == null || origin.getWorld() == null) {
-            return;
+            return null;
         }
         LevelTable.Level stats = type.levels().lookup(minion.level());
         int range = stats.range();
-        switch (type.id()) {
-            case "slayer" -> slayer(minion, origin, range, budget);
+        switch (type.behaviour()) {
+            case "slayer" -> slayer(minion, type, origin, range, budget);
             case "miner" -> miner(minion, type, origin, range, budget);
-            case "collector" -> collector(minion, origin, range, budget);
-            case "fisher" -> fisher(minion, origin, range, budget);
+            case "collector" -> collector(minion, type, origin, range, budget);
+            case "fisher" -> fisher(minion, type, origin, range, budget);
             case "farmer" -> farmer(minion, origin, range, budget);
-            case "seller" -> seller(minion, budget);
+            case "seller" -> seller(minion, stats, budget);
             case "lumber" -> lumber(minion, type, origin, range, budget);
             default -> {
             }
         }
+        return focus;
     }
 
-    private void slayer(ActiveMinion minion, Location origin, int range, ActionBudget budget) {
+    private void look(Location at) {
+        if (at != null) {
+            focus = at.clone();
+        }
+    }
+
+    private boolean target(MinionType type, LivingEntity living) {
+        if (living instanceof Player || living instanceof org.bukkit.entity.ArmorStand) {
+            return false;
+        }
+        if (type.skipNamed() && living.customName() != null) {
+            return false;
+        }
+        if (type.skipBabies() && living instanceof Ageable ageable && !ageable.isAdult()) {
+            return false;
+        }
+        return switch (type.targets()) {
+            case "passive" -> living instanceof Animals;
+            case "all" -> living instanceof Animals || living instanceof Enemy;
+            case "list" -> type.targetList().contains(living.getType());
+            default -> living instanceof Enemy;
+        };
+    }
+
+    private void slayer(ActiveMinion minion, MinionType type, Location origin, int range, ActionBudget budget) {
         World world = origin.getWorld();
         for (Entity entity : world.getNearbyEntities(origin, range, range, range)) {
             if (budget.exhausted()) {
                 return;
             }
-            if (!(entity instanceof LivingEntity living) || !(living instanceof Enemy)) {
+            if (!(entity instanceof LivingEntity living) || living.isDead() || !target(type, living)) {
                 continue;
             }
             if (living instanceof Tameable tameable && tameable.isTamed()) {
@@ -83,7 +109,7 @@ public final class MinionActions {
             if (!chunkLoaded(living.getLocation())) {
                 continue;
             }
-            if (!plugin.regions().allows(minion.owner(), living.getLocation())) {
+            if (!plugin.protection().allows(minion.owner(), living.getLocation())) {
                 continue;
             }
             if (!budget.tryTake()) {
@@ -96,9 +122,12 @@ public final class MinionActions {
                     living.getPersistentDataContainer().set(plugin.keys().looting, PersistentDataType.INTEGER, looting);
                 }
             }
+            living.getPersistentDataContainer().set(plugin.keys().killer, PersistentDataType.STRING, minion.id().toString());
+            look(living.getLocation());
             living.damage(Math.max(1.0, living.getHealth() + 100));
             if (!living.isDead() && living.isValid()) {
                 living.getPersistentDataContainer().remove(plugin.keys().looting);
+                living.getPersistentDataContainer().remove(plugin.keys().killer);
             }
         }
     }
@@ -115,12 +144,13 @@ public final class MinionActions {
             if (!type.generators().contains(block.getType())) {
                 continue;
             }
-            if (!plugin.regions().allows(minion.owner(), block.getLocation())) {
+            if (!plugin.protection().allows(minion.owner(), block.getLocation())) {
                 continue;
             }
             if (!budget.tryTake()) {
                 return;
             }
+            look(block.getLocation());
             for (ItemStack drop : block.getDrops(tool)) {
                 Stores.keepOrDrop(plugin, minion, drop, block.getLocation());
             }
@@ -128,7 +158,7 @@ public final class MinionActions {
         }
     }
 
-    private void collector(ActiveMinion minion, Location origin, int range, ActionBudget budget) {
+    private void collector(ActiveMinion minion, MinionType type, Location origin, int range, ActionBudget budget) {
         for (Entity entity : origin.getWorld().getNearbyEntities(origin, range, range, range)) {
             if (budget.exhausted()) {
                 return;
@@ -140,9 +170,16 @@ public final class MinionActions {
             if (stack == null || stack.getType().isAir()) {
                 continue;
             }
+            if (!type.whitelist().isEmpty() && !type.whitelist().contains(stack.getType())) {
+                continue;
+            }
+            if (item.getPickupDelay() > 0 && item.getTicksLived() < 10) {
+                continue;
+            }
             if (!budget.tryTake()) {
                 return;
             }
+            look(item.getLocation());
             int before = stack.getAmount();
             ItemStack left = Stores.deposit(plugin, minion, stack.clone());
             if (left != null && left.getAmount() >= before) {
@@ -156,19 +193,37 @@ public final class MinionActions {
         }
     }
 
-    private void fisher(ActiveMinion minion, Location origin, int range, ActionBudget budget) {
-        boolean water = false;
+    private void fisher(ActiveMinion minion, MinionType type, Location origin, int range, ActionBudget budget) {
+        Block water = null;
         for (Block block : slice(minion, origin, range)) {
             if (block.getType() == Material.WATER) {
-                water = true;
+                water = block;
                 break;
             }
         }
-        if (!water || !budget.tryTake()) {
+        if (water == null) {
+            water = minion.waterSpot();
+        } else {
+            minion.setWaterSpot(water);
+        }
+        if (water == null || water.getType() != Material.WATER || !budget.tryTake()) {
             return;
         }
-        Material fish = FISH[ThreadLocalRandom.current().nextInt(FISH.length)];
-        Stores.keepOrDrop(plugin, minion, new ItemStack(fish), origin);
+        look(water.getLocation());
+        ItemStack tool = minion.tool();
+        int luck = tool == null ? 0 : tool.getEnchantmentLevel(Enchantment.LUCK_OF_THE_SEA);
+        List<MinionType.Catch> loot = type.loot();
+        MinionType.Catch picked;
+        if (loot.isEmpty()) {
+            picked = new MinionType.Catch(Material.COD, 1, 1, false);
+        } else {
+            picked = WeightedPick.pick(loot, entry -> entry.treasure() ? entry.weight() * (1 + luck) : entry.weight(),
+                    ThreadLocalRandom.current().nextDouble());
+        }
+        if (picked == null) {
+            return;
+        }
+        Stores.keepOrDrop(plugin, minion, new ItemStack(picked.item(), picked.amount()), origin);
     }
 
     private void farmer(ActiveMinion minion, Location origin, int range, ActionBudget budget) {
@@ -179,31 +234,48 @@ public final class MinionActions {
                 return;
             }
             Material type = block.getType();
-            if (type == Material.MELON || type == Material.PUMPKIN) {
-                if (!plugin.regions().allows(minion.owner(), block.getLocation())) {
+            if (tall(type)) {
+                Block below = block.getRelative(0, -1, 0);
+                if (below.getType() != type || below.getRelative(0, -1, 0).getType() == type) {
+                    continue;
+                }
+                if (!plugin.protection().allows(minion.owner(), block.getLocation())) {
                     continue;
                 }
                 if (!budget.tryTake()) {
                     return;
                 }
+                look(block.getLocation());
+                harvestColumn(minion, block, type);
+                continue;
+            }
+            if (type == Material.MELON || type == Material.PUMPKIN) {
+                if (!plugin.protection().allows(minion.owner(), block.getLocation())) {
+                    continue;
+                }
+                if (!budget.tryTake()) {
+                    return;
+                }
+                look(block.getLocation());
                 for (ItemStack drop : block.getDrops(tool)) {
                     Stores.keepOrDrop(plugin, minion, drop, block.getLocation());
                 }
                 block.setType(Material.AIR);
                 continue;
             }
-            if (!(block.getBlockData() instanceof Ageable ageable) || !crop(type)) {
+            if (!(block.getBlockData() instanceof org.bukkit.block.data.Ageable ageable) || !crop(type)) {
                 continue;
             }
             if (ageable.getAge() < ageable.getMaximumAge()) {
                 continue;
             }
-            if (!plugin.regions().allows(minion.owner(), block.getLocation())) {
+            if (!plugin.protection().allows(minion.owner(), block.getLocation())) {
                 continue;
             }
             if (!budget.tryTake()) {
                 return;
             }
+            look(block.getLocation());
             if (replant) {
                 Material product = product(type);
                 if (product != null) {
@@ -228,7 +300,8 @@ public final class MinionActions {
         }
     }
 
-    private void seller(ActiveMinion minion, ActionBudget budget) {
+    private void seller(ActiveMinion minion, LevelTable.Level stats, ActionBudget budget) {
+        double multiplier = stats.multiplier();
         Inventory linked = null;
         try {
             linked = Stores.linkedInventory(minion);
@@ -251,7 +324,9 @@ public final class MinionActions {
                 if (!budget.tryTake()) {
                     return;
                 }
-                minion.addBalance(price * stack.getAmount());
+                double earned = price * multiplier * stack.getAmount();
+                minion.addBalance(earned);
+                minion.recordWork(0, 0, earned);
                 linked.setItem(slot, null);
             }
             return;
@@ -273,7 +348,9 @@ public final class MinionActions {
             if (!budget.tryTake()) {
                 break;
             }
-            minion.addBalance(price * stack.getAmount());
+            double earned = price * multiplier * stack.getAmount();
+            minion.addBalance(earned);
+            minion.recordWork(0, 0, earned);
             items.set(index, null);
             changed = true;
         }
@@ -307,12 +384,13 @@ public final class MinionActions {
                 if (type.leaveBottom() && log.equals(bottom)) {
                     continue;
                 }
-                if (!plugin.regions().allows(minion.owner(), log.getLocation())) {
+                if (!plugin.protection().allows(minion.owner(), log.getLocation())) {
                     continue;
                 }
                 if (!budget.tryTake()) {
                     return;
                 }
+                look(log.getLocation());
                 Material sapling = sapling(log.getType());
                 boolean stump = log.equals(bottom);
                 for (ItemStack drop : log.getDrops(tool)) {
@@ -379,6 +457,33 @@ public final class MinionActions {
             return false;
         }
         return location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4);
+    }
+
+    private static boolean tall(Material type) {
+        return type == Material.SUGAR_CANE || type == Material.CACTUS || type == Material.BAMBOO;
+    }
+
+    /** Breaks a sugar cane, cactus or bamboo column from the top down to {@code second}, leaving the base. */
+    private void harvestColumn(ActiveMinion minion, Block second, Material type) {
+        World world = second.getWorld();
+        Block top = second;
+        while (top.getY() + 1 < world.getMaxHeight() && top.getRelative(0, 1, 0).getType() == type) {
+            top = top.getRelative(0, 1, 0);
+        }
+        Material product = type == Material.BAMBOO ? Material.BAMBOO : type;
+        int amount = 0;
+        for (Block current = top; current.getY() >= second.getY(); current = current.getRelative(0, -1, 0)) {
+            current.setType(Material.AIR, false);
+            amount++;
+            if (current.getY() == second.getY()) {
+                break;
+            }
+        }
+        while (amount > 0) {
+            int size = Math.min(64, amount);
+            Stores.keepOrDrop(plugin, minion, new ItemStack(product, size), second.getLocation());
+            amount -= size;
+        }
     }
 
     private static boolean crop(Material type) {

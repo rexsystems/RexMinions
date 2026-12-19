@@ -1,7 +1,6 @@
 package me.rexsystems.rexMinions.command;
 
 import me.rexsystems.rexMinions.RexMinions;
-import me.rexsystems.rexMinions.config.TypeRegistry;
 import me.rexsystems.rexMinions.minion.ActiveMinion;
 import me.rexsystems.rexMinions.util.MessageService;
 import me.rexsystems.rexMinions.util.SchedulerUtils;
@@ -28,6 +27,14 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length == 0 && sender instanceof Player player) {
+            if (!player.hasPermission("rexminions.use")) {
+                plugin.message(sender, "no-permission", Map.of());
+                return true;
+            }
+            plugin.menus().openList(player, 0);
+            return true;
+        }
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
             for (String line : plugin.config().helpLines()) {
                 MessageService.send(sender, line);
@@ -37,11 +44,73 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
         String sub = args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
             case "reload" -> reload(sender);
-            case "list" -> list(sender);
+            case "list" -> list(sender, args);
             case "give" -> give(sender, args);
+            case "collect" -> collect(sender);
+            case "menu", "gui" -> {
+                if (sender instanceof Player player) {
+                    plugin.menus().openList(player, 0);
+                } else {
+                    plugin.message(sender, "players-only", Map.of());
+                }
+            }
+            case "stats" -> stats(sender);
+            case "removeall" -> removeAll(sender, args);
             default -> plugin.message(sender, "unknown-command", Map.of());
         }
         return true;
+    }
+
+    private void collect(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            plugin.message(sender, "players-only", Map.of());
+            return;
+        }
+        if (!player.hasPermission("rexminions.use")) {
+            plugin.message(sender, "no-permission", Map.of());
+            return;
+        }
+        double paid = plugin.minions().collectAll(player);
+        if (paid <= 0) {
+            plugin.message(sender, "balance-empty", Map.of());
+            return;
+        }
+        plugin.message(sender, "balance-paid", Map.of("amount", plugin.wallet().format(paid)));
+        plugin.sound(player, "collect");
+    }
+
+    private void stats(CommandSender sender) {
+        if (!sender.hasPermission("rexminions.admin")) {
+            plugin.message(sender, "no-permission", Map.of());
+            return;
+        }
+        plugin.message(sender, "stats", Map.of(
+                "total", Integer.toString(plugin.minions().all().size()),
+                "ticking", Integer.toString(plugin.minions().tickingNow()),
+                "owners", Integer.toString(plugin.minions().owners().size()),
+                "pending", Integer.toString(plugin.database().pendingWrites())
+        ));
+    }
+
+    private void removeAll(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("rexminions.admin")) {
+            plugin.message(sender, "no-permission", Map.of());
+            return;
+        }
+        if (args.length < 2) {
+            plugin.message(sender, "unknown-command", Map.of());
+            return;
+        }
+        org.bukkit.OfflinePlayer target = Bukkit.getOfflinePlayerIfCached(args[1]);
+        if (target == null) {
+            plugin.message(sender, "unknown-player", Map.of());
+            return;
+        }
+        int removed = plugin.minions().removeAll(target.getUniqueId());
+        plugin.message(sender, "removed-all", Map.of(
+                "count", Integer.toString(removed),
+                "player", target.getName() == null ? args[1] : target.getName()
+        ));
     }
 
     private void reload(CommandSender sender) {
@@ -53,11 +122,19 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
         plugin.message(sender, "reloaded", Map.of());
     }
 
-    private void list(CommandSender sender) {
+    private void list(CommandSender sender, String[] args) {
         boolean admin = !(sender instanceof Player) || sender.hasPermission("rexminions.admin");
         List<ActiveMinion> rows;
         int limit;
-        if (sender instanceof Player player && !admin) {
+        if (admin && args.length >= 2) {
+            org.bukkit.OfflinePlayer target = Bukkit.getOfflinePlayerIfCached(args[1]);
+            if (target == null) {
+                plugin.message(sender, "unknown-player", Map.of());
+                return;
+            }
+            rows = plugin.minions().ownedBy(target.getUniqueId());
+            limit = target.getPlayer() != null ? plugin.minions().limitOf(target.getPlayer()) : plugin.config().defaultLimit();
+        } else if (sender instanceof Player player && !admin) {
             if (!player.hasPermission("rexminions.use")) {
                 plugin.message(sender, "no-permission", Map.of());
                 return;
@@ -158,6 +235,11 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
         List<String> options = new ArrayList<>();
         if (args.length == 1) {
             options.add("help");
+            options.add("collect");
+            if (sender.hasPermission("rexminions.admin")) {
+                options.add("stats");
+                options.add("removeall");
+            }
             if (sender.hasPermission("rexminions.give")) {
                 options.add("give");
             }
@@ -169,18 +251,24 @@ public final class MinionsCommand implements CommandExecutor, TabCompleter {
             }
             return filter(options, args[0]);
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("give")) {
+        if (args.length == 2 && (args[0].equalsIgnoreCase("give") || args[0].equalsIgnoreCase("removeall") || args[0].equalsIgnoreCase("list"))) {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 options.add(player.getName());
             }
             return filter(options, args[1]);
         }
         if (args.length == 3 && args[0].equalsIgnoreCase("give")) {
-            options.addAll(TypeRegistry.IDS);
+            options.addAll(plugin.types().ids());
             return filter(options, args[2]);
         }
         if (args.length == 4 && args[0].equalsIgnoreCase("give")) {
-            return filter(List.of("1", "2", "3"), args[3]);
+            var type = plugin.types().get(args[2]);
+            int max = type == null ? 3 : type.levels().maxLevel();
+            List<String> levels = new ArrayList<>();
+            for (int level = 1; level <= max; level++) {
+                levels.add(Integer.toString(level));
+            }
+            return filter(levels, args[3]);
         }
         if (args.length == 5 && args[0].equalsIgnoreCase("give")) {
             return filter(List.of("1", "16", "64"), args[4]);

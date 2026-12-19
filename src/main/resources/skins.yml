@@ -1,0 +1,67 @@
+# Skins change how a placed minion looks. Pick one from the minion GUI.
+#
+#   name        shown in the skin menu
+#   icon        item shown in the skin menu
+#   permission  needed to use the skin. Empty = everyone
+#   cost        paid once per minion when the skin is picked. 0 = free
+#   types       minion types that may use it. Empty = all
+#   helmet      a material, or texture:<base64 value> for a custom player head
+#   chestplate, leggings, boots
+#               a material. Leather pieces take a color: LEATHER_CHESTPLATE:#3A7BD5
+#
+# "default" uses the armor from the type file and can't be removed.
+
+skins:
+  default:
+    name: "<gray>Default"
+    icon: ARMOR_STAND
+  zombie:
+    name: "<dark_green>Zombie"
+    icon: ZOMBIE_HEAD
+    cost: 1000
+    helmet: ZOMBIE_HEAD
+    chestplate: "LEATHER_CHESTPLATE:#3C8527"
+    leggings: "LEATHER_LEGGINGS:#2E4A8F"
+    boots: "LEATHER_BOOTS:#4A4A4A"
+  creeper:
+    name: "<green>Creeper"
+    icon: CREEPER_HEAD
+    cost: 2500
+    helmet: CREEPER_HEAD
+    chestplate: "LEATHER_CHESTPLATE:#5DBB3F"
+    leggings: "LEATHER_LEGGINGS:#5DBB3F"
+    boots: "LEATHER_BOOTS:#2C5E1E"
+  skeleton:
+    name: "<white>Skeleton"
+    icon: SKELETON_SKULL
+    cost: 2500
+    helmet: SKELETON_SKULL
+    chestplate: "LEATHER_CHESTPLATE:#D8D8D8"
+    leggings: "LEATHER_LEGGINGS:#D8D8D8"
+    boots: "LEATHER_BOOTS:#D8D8D8"
+  piglin:
+    name: "<gold>Piglin"
+    icon: PIGLIN_HEAD
+    cost: 5000
+    helmet: PIGLIN_HEAD
+    chestplate: GOLDEN_CHESTPLATE
+    leggings: "LEATHER_LEGGINGS:#6B3F1D"
+    boots: GOLDEN_BOOTS
+  wither:
+    name: "<dark_gray>Wither"
+    icon: WITHER_SKELETON_SKULL
+    permission: rexminions.skin.wither
+    cost: 0
+    helmet: WITHER_SKELETON_SKULL
+    chestplate: NETHERITE_CHESTPLATE
+    leggings: NETHERITE_LEGGINGS
+    boots: NETHERITE_BOOTS
+  dragon:
+    name: "<light_purple>Dragon"
+    icon: DRAGON_HEAD
+    permission: rexminions.skin.dragon
+    cost: 0
+    helmet: DRAGON_HEAD
+    chestplate: "LEATHER_CHESTPLATE:#2A0F3D"
+    leggings: "LEATHER_LEGGINGS:#2A0F3D"
+    boots: "LEATHER_BOOTS:#7A2AA8"

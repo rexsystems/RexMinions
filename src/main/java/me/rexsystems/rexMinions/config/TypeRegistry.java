@@ -5,6 +5,7 @@ import me.rexsystems.rexMinions.logic.LevelTable;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.EntityType;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -50,10 +51,15 @@ public final class TypeRegistry {
         Map<String, MinionType> loaded = new LinkedHashMap<>();
         File[] files = folder.listFiles((dir, name) -> name.endsWith(".yml"));
         if (files != null) {
+            java.util.Arrays.sort(files);
             for (File file : files) {
                 String id = file.getName().substring(0, file.getName().length() - 4).toLowerCase(Locale.ROOT);
                 try {
-                    loaded.put(id, read(id, YamlConfiguration.loadConfiguration(file)));
+                    MinionType type = read(id, YamlConfiguration.loadConfiguration(file));
+                    loaded.put(id, type);
+                    if (type.levels().maxLevel() <= 3 && type.levels().rows().stream().allMatch(row -> row.cost() == 0)) {
+                        plugin.getLogger().info("types/" + file.getName() + " has no upgrade costs. Delete it to get the 10-level default, or add cost: values.");
+                    }
                 } catch (RuntimeException failure) {
                     plugin.getLogger().warning("Skipped type file " + file.getName() + ": " + failure.getMessage());
                 }
@@ -80,50 +86,103 @@ public final class TypeRegistry {
             for (String key : section.getKeys(false)) {
                 int level;
                 try {
-                    level = Integer.parseInt(key);
+                    level = Integer.parseInt(key.trim());
                 } catch (NumberFormatException ex) {
                     continue;
                 }
                 ConfigurationSection row = section.getConfigurationSection(key);
-                int speed = row == null ? section.getInt(key + ".speed-ticks", 100) : row.getInt("speed-ticks", 100);
-                int range = row == null ? section.getInt(key + ".range", 3) : row.getInt("range", 3);
-                levels.add(new LevelTable.Level(level, speed, range));
+                if (row == null) {
+                    continue;
+                }
+                levels.add(new LevelTable.Level(
+                        level,
+                        row.getInt("speed-ticks", 100),
+                        row.getInt("range", 3),
+                        row.getInt("storage", 0),
+                        row.getDouble("cost", 0),
+                        row.getDouble("multiplier", 1.0)
+                ));
             }
         }
-        Set<Material> generators = new LinkedHashSet<>();
-        for (String name : yaml.getStringList("generators")) {
-            Material material = Material.matchMaterial(name);
-            if (material != null) {
-                generators.add(material);
+        List<MinionType.Catch> loot = new ArrayList<>();
+        for (Map<?, ?> entry : yaml.getMapList("loot")) {
+            Material item = Material.matchMaterial(String.valueOf(entry.get("item")));
+            if (item == null || item.isAir()) {
+                continue;
+            }
+            loot.add(new MinionType.Catch(
+                    item,
+                    Math.max(1, number(entry.get("amount"), 1).intValue()),
+                    Math.max(0, number(entry.get("weight"), 1).doubleValue()),
+                    Boolean.parseBoolean(String.valueOf(entry.get("treasure")))
+            ));
+        }
+        Set<EntityType> targetList = new LinkedHashSet<>();
+        for (String name : yaml.getStringList("target-list")) {
+            try {
+                targetList.add(EntityType.valueOf(name.trim().toUpperCase(Locale.ROOT)));
+            } catch (IllegalArgumentException ignored) {
+                plugin.getLogger().warning("types/" + id + ".yml: unknown entity type " + name);
             }
         }
         return new MinionType(
                 id,
+                yaml.getString("kind", id).toLowerCase(Locale.ROOT),
                 yaml.getBoolean("enabled", true),
                 yaml.getString("name", id),
                 yaml.getString("item-name", yaml.getString("name", id)),
                 material(yaml.getString("material"), Material.ARMOR_STAND),
-                materialOrNull(yaml.getString("helmet")),
-                materialOrNull(yaml.getString("chestplate")),
-                materialOrNull(yaml.getString("leggings")),
-                materialOrNull(yaml.getString("boots")),
+                yaml.getString("item-texture", ""),
+                GearSpec.parse(yaml.getString("helmet")),
+                GearSpec.parse(yaml.getString("chestplate")),
+                GearSpec.parse(yaml.getString("leggings")),
+                GearSpec.parse(yaml.getString("boots")),
+                GearSpec.parse(yaml.getString("hand")),
                 yaml.getStringList("lore"),
                 LevelTable.of(levels),
-                generators,
+                materials(yaml.getStringList("generators")),
                 yaml.getBoolean("leave-bottom", true),
-                yaml.getBoolean("replant", false)
+                yaml.getBoolean("replant", false),
+                yaml.getString("targets", "hostile").toLowerCase(Locale.ROOT),
+                targetList,
+                yaml.getBoolean("skip-named", true),
+                yaml.getBoolean("skip-babies", true),
+                yaml.getBoolean("keep-xp", true),
+                materials(yaml.getStringList("whitelist")),
+                loot
         );
     }
 
-    private static Material material(String name, Material fallback) {
-        Material parsed = materialOrNull(name);
-        return parsed == null ? fallback : parsed;
+    private static Set<Material> materials(List<String> names) {
+        Set<Material> out = new LinkedHashSet<>();
+        for (String name : names) {
+            Material material = Material.matchMaterial(name.trim());
+            if (material != null) {
+                out.add(material);
+            }
+        }
+        return out;
     }
 
-    private static Material materialOrNull(String name) {
-        if (name == null || name.isBlank()) {
-            return null;
+    private static Number number(Object raw, Number fallback) {
+        if (raw instanceof Number number) {
+            return number;
         }
-        return Material.matchMaterial(name.trim());
+        if (raw == null) {
+            return fallback;
+        }
+        try {
+            return Double.parseDouble(String.valueOf(raw));
+        } catch (NumberFormatException ex) {
+            return fallback;
+        }
+    }
+
+    private static Material material(String name, Material fallback) {
+        if (name == null || name.isBlank()) {
+            return fallback;
+        }
+        Material parsed = Material.matchMaterial(name.trim());
+        return parsed == null || parsed.isAir() ? fallback : parsed;
     }
 }

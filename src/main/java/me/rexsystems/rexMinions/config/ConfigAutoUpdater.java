@@ -16,7 +16,7 @@ import java.util.Date;
 
 public class ConfigAutoUpdater {
 
-    public static final int CURRENT_CONFIG_VERSION = 1;
+    public static final int CURRENT_CONFIG_VERSION = 2;
 
     private final RexMinions plugin;
 
@@ -37,7 +37,28 @@ public class ConfigAutoUpdater {
                     new InputStreamReader(resource, StandardCharsets.UTF_8));
 
             int fromVersion = userCfg.getInt("config-version", 0);
+            boolean layoutReset = false;
+            if (fromVersion >= 1 && fromVersion < 2) {
+                // 1.x paid sellers in items and had a 3 row menu. Keep the payout, move to the new menu.
+                if (!userCfg.isSet("economy.mode")) {
+                    userCfg.set("economy.mode", "item");
+                }
+                String oldCurrency = userCfg.getString("settings.currency");
+                if (oldCurrency != null && !userCfg.isSet("economy.currency")) {
+                    userCfg.set("economy.currency", oldCurrency);
+                }
+                if (!userCfg.isSet("settings.small-armor-stand")) {
+                    userCfg.set("settings.small-armor-stand", false);
+                }
+                userCfg.set("gui.rows", defaults.getInt("gui.rows"));
+                userCfg.set("gui.slots", null);
+                userCfg.set("gui.title", defaults.getString("gui.title"));
+                layoutReset = true;
+            }
             int missing = mergeMissingKeys(userCfg, defaults);
+            if (layoutReset) {
+                plugin.getLogger().info("The minion menu moved to a new 5 row layout. Old gui.slots were replaced; a backup of config.yml was made.");
+            }
             if (missing <= 0 && fromVersion >= CURRENT_CONFIG_VERSION) {
                 return;
             }
