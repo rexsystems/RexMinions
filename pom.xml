@@ -84,6 +84,7 @@
             <groupId>org.xerial</groupId>
             <artifactId>sqlite-jdbc</artifactId>
             <version>3.47.2.0</version>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.bstats</groupId>
@@ -147,19 +148,6 @@
                                 <relocation>
                                     <pattern>org.bstats</pattern>
                                     <shadedPattern>me.rexsystems.rexMinions.libs.bstats</shadedPattern>
-                                </relocation>
-                                <!-- JNI_OnLoad looks up org.sqlite.core.NativeDB and the callback classes by name. -->
-                                <relocation>
-                                    <pattern>org.sqlite</pattern>
-                                    <shadedPattern>me.rexsystems.rexMinions.libs.sqlite</shadedPattern>
-                                    <excludes>
-                                        <exclude>org.sqlite.core.**</exclude>
-                                        <exclude>org.sqlite.BusyHandler</exclude>
-                                        <exclude>org.sqlite.Collation</exclude>
-                                        <exclude>org.sqlite.Function</exclude>
-                                        <exclude>org.sqlite.Function$*</exclude>
-                                        <exclude>org.sqlite.ProgressHandler</exclude>
-                                    </excludes>
                                 </relocation>
                             </relocations>
                         </configuration>
