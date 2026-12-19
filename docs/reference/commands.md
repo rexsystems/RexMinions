@@ -7,16 +7,15 @@ sidebar:
 
 | Command | Description | Permission |
 |---|---|---|
-| `/rexminions` | Show help | everyone |
-| `/rexminions help` | Show help | everyone |
-| `/rexminions give <player> <type> [level] [amount]` | Give minion items to an online player | `rexminions.give` |
-| `/rexminions list` | List your minions. Admins see every minion | `rexminions.use` |
-| `/rexminions reload` | Reload `config.yml`, `prices.yml`, and type files | `rexminions.reload` |
+| `/minions` | Open the list of your minions, with a button to collect every balance | `rexminions.use` |
+| `/minions collect` | Collect the balance of every minion you own | `rexminions.use` |
+| `/minions list [player]` | List minions in chat. Admins can name a player | `rexminions.use` |
+| `/minions give <player> <type> [level] [amount]` | Give minion items | `rexminions.give` |
+| `/minions stats` | Total minions, how many are working right now, owners, unsaved rows | `rexminions.admin` |
+| `/minions removeall <player>` | Remove every minion of a player. Storage is not returned | `rexminions.admin` |
+| `/minions reload` | Reload every file. Minions are redressed, not respawned | `rexminions.reload` |
+| `/minions help` | Show help | everyone |
 
-Aliases: `/rminion`, `/minions`
+Aliases: `/rexminions`, `/rminion`, `/minion`
 
-`type` is one of `slayer`, `miner`, `collector`, `fisher`, `farmer`, `seller`, `lumber`. `level` defaults to 1. `amount` defaults to 1 and cannot be higher than 64.
-
-Reload does not place the minions again. Rows already in memory stay as they are. A restart reads `minions.db` and spawns an entity only when that chunk is loaded and an entity with the same id is not already there.
-
-Help text comes from `messages.help`.
+Right click a minion to open its menu. Hit it to pick it up.

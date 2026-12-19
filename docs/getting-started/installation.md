@@ -8,7 +8,7 @@ sidebar:
 1. Download the jar.
 2. Put it in the server `plugins/` folder.
 3. Start the server once so `plugins/RexMinions/` is written.
-4. Edit `config.yml`, `prices.yml`, and the files in `types/`.
+4. Edit `config.yml`, `prices.yml`, `skins.yml`, and the files in `types/`.
 5. Run `/rexminions reload`, or restart.
 
 PlaceholderAPI is not required. If it is installed when RexMinions enables, the `%rexminions_...%` placeholders register on their own.

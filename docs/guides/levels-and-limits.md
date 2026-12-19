@@ -12,15 +12,12 @@ The level is stored on the minion item. `/rexminions give <player> <type> [level
 The type file lists the stats:
 
 ```yaml
-# range is in blocks. Hard cap is 32.
 levels:
-  1:
-    speed-ticks: 80
-    range: 4
-  2:
-    speed-ticks: 60
-    range: 6
+  1: {speed-ticks: 80, range: 3, storage: 9, cost: 0}
+  2: {speed-ticks: 72, range: 3, storage: 9, cost: 2500}
 ```
+
+Players upgrade a placed minion to the next level from its menu for that level's `cost`. See [Upgrades and fuel](/rexminions/guides/upgrades-and-fuel/).
 
 `speed-ticks` is the base wait between actions. Efficiency on the tool subtracts `settings.efficiency-ticks` for each level of the enchant, and the result never goes below `settings.minimum-ticks`.
 

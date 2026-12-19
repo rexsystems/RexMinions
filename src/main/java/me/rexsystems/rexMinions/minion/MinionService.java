@@ -565,11 +565,15 @@ public final class MinionService {
         boolean paused = minion.paused();
         boolean nearby = playerNearby(origin);
         boolean needsTool = plugin.config().requireTool() && type.usesTool() && minion.tool() == null;
-        boolean noFuel = !burnFuel(minion, basePeriod);
         boolean storageFull = !"seller".equals(type.behaviour()) && full(minion);
         if (storageFull && minion.hasUpgrade(UpgradeList.AUTO_SELL) && plugin.upgrades().active(UpgradeList.AUTO_SELL)) {
             postProcess(minion, true);
             storageFull = full(minion);
+        }
+        // Fuel only burns while the minion would really work.
+        boolean noFuel = false;
+        if (!paused && nearby && !needsTool && !storageFull) {
+            noFuel = !burnFuel(minion, basePeriod);
         }
         boolean blocked = paused || !nearby || needsTool || (noFuel && plugin.fuels().required()) || storageFull;
         int used = 0;
@@ -671,9 +675,6 @@ public final class MinionService {
             ItemStack stack = minion.fuel();
             FuelList.Fuel fuel = plugin.fuels().of(stack);
             if (fuel == null) {
-                if (minion.fuelSpeed() != 1.0) {
-                    minion.setBurning(0, 1.0);
-                }
                 return false;
             }
             stack.setAmount(stack.getAmount() - 1);
@@ -681,7 +682,8 @@ public final class MinionService {
             minion.setBurning(fuel.millis(), fuel.speed());
             return true;
         }
-        FuelMath.Burn burn = FuelMath.burn(left, FuelMath.ticksToMillis(periodTicks));
+        long actual = LevelTable.boosted((int) periodTicks, minion.fuelSpeed(), plugin.config().minimumTicks());
+        FuelMath.Burn burn = FuelMath.burn(left, FuelMath.ticksToMillis(actual));
         minion.setBurning(burn.remainingMillis(), minion.fuelSpeed());
         return true;
     }
@@ -799,7 +801,6 @@ public final class MinionService {
             stand.setRemoveWhenFarAway(false);
             stand.setCollidable(false);
             stand.setCanPickupItems(false);
-            stand.setInvulnerable(true);
             stand.setCustomNameVisible(plugin.config().showName());
             stand.setRightArmPose(ARM_REST);
             for (EquipmentSlot slot : EquipmentSlot.values()) {

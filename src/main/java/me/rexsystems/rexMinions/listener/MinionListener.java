@@ -274,6 +274,7 @@ public final class MinionListener implements Listener {
                 plugin.minions().unlink(minion);
                 plugin.message(player, "unlinked", Map.of());
                 plugin.sound(player, "link");
+                capture(player, minion);
                 menus.openMain(player, minion);
                 return;
             }
@@ -285,6 +286,7 @@ public final class MinionListener implements Listener {
                         "z", Integer.toString(link.getBlockZ())
                 ));
                 plugin.sound(player, "link");
+                capture(player, minion);
                 menus.openMain(player, minion);
             } else {
                 plugin.message(player, "link-missing", Map.of(

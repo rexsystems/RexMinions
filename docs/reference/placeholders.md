@@ -5,12 +5,16 @@ sidebar:
   order: 3
 ---
 
-These exist when PlaceholderAPI is installed at startup.
-
 | Placeholder | Description |
 |---|---|
-| `%rexminions_count%` | How many minions that player has placed |
-| `%rexminions_limit%` | That player's place limit. Offline players report `settings.default-limit` |
-| `%rexminions_count_<type>%` | How many of that type they have, for example `%rexminions_count_miner%` |
-
-Inside `config.yml`, chat lines use the `{token}` names listed on the [Messages](/rexminions/configuration/messages/) page. Those are not PlaceholderAPI tokens.
+| `%rexminions_count%` | Minions the player has placed |
+| `%rexminions_limit%` | The player's place limit |
+| `%rexminions_free%` | How many more they can place |
+| `%rexminions_count_<type>%` | How many of that type, e.g. `%rexminions_count_miner%` |
+| `%rexminions_balance%` | Uncollected balance of all their minions, formatted |
+| `%rexminions_balance_raw%` | The same as a number |
+| `%rexminions_earned%` / `%rexminions_earned_raw%` | Everything their minions ever sold |
+| `%rexminions_actions%` | Actions done by all their minions |
+| `%rexminions_items%` | Items gathered by all their minions |
+| `%rexminions_highest_level%` | Their highest minion level |
+| `%rexminions_server_total%` | Minions on the whole server |
