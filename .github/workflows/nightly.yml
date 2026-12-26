@@ -54,7 +54,7 @@ jobs:
           fi
           echo "path=$JAR" >> "$GITHUB_OUTPUT"
 
-      - name: Publish nightly to GitHub & Modrinth (beta)
+      - name: Publish nightly to GitHub (beta)
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -62,9 +62,6 @@ jobs:
           github-generate-changelog: false
           github-prerelease: true
 
-          modrinth-id: rexminions
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          modrinth-featured: false
 
           name: "RexMinions Nightly #${{ github.run_number }}"
           version: ${{ steps.version.outputs.version }}

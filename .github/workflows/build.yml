@@ -1,6 +1,6 @@
 name: Build
 
-# Compiles and tests. Publishes nothing. Pushes to main also run nightly.yml, which publishes to Modrinth.
+# Compiles and tests. Publishes nothing. Pushes to main also run nightly.yml, which publishes a GitHub pre-release.
 on:
   push:
     branches-ignore: [ main ]
